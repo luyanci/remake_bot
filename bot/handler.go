@@ -33,6 +33,7 @@ func (h *Handler) RegisterAll() {
 	h.bot.Handle("/remake_data", h.CommandRemakeData)
 	h.bot.Handle("/eat", h.CommandEat)
 	h.bot.Handle("/jeff", h.CommandJeff)
+	h.bot.Handle("/cve", h.CommandCVE)
 }
 
 func (h *Handler) getRandomCountry() Country {
@@ -237,5 +238,16 @@ func (h *Handler) CommandJeff(c tele.Context) error {
 	}
 
 	result := replacePlaceholder(text, username)
+	return c.Reply(result)
+}
+
+func (h *Handler) CommandCVE(c tele.Context) error {
+	Name := ""
+	if c.Message().ReplyTo != nil && c.Message().ReplyTo.Text != "" {
+		Name = c.Message().ReplyTo.Sender.FirstName
+	} else {
+		Name = c.Sender().FirstName
+	}
+	result := fmt.Sprintf("%s 收到了 %d 个 CVE",Name, rand.Intn(99999))
 	return c.Reply(result)
 }
