@@ -43,6 +43,31 @@ func replyToSender(message *tele.Message) *tele.User {
 	return message.ReplyTo.Sender
 }
 
+func replyToName(message *tele.Message) (string, bool) {
+	if message == nil || message.ReplyTo == nil {
+		return "", false
+	}
+
+	reply := message.ReplyTo
+	if reply.Sender != nil {
+		if reply.Sender.FirstName != "" {
+			return reply.Sender.FirstName, true
+		}
+		if reply.Sender.Username != "" {
+			return reply.Sender.Username, true
+		}
+	}
+	if reply.SenderChat != nil {
+		if reply.SenderChat.Title != "" {
+			return reply.SenderChat.Title, true
+		}
+		if reply.SenderChat.Username != "" {
+			return reply.SenderChat.Username, true
+		}
+	}
+	return "", false
+}
+
 func (h *Handler) getRandomCountry() Country {
 	// 生成随机数
 	randomNum := rand.Int63n(h.remake.TotalPopulation)
@@ -159,8 +184,8 @@ func (h *Handler) CommandEat(c tele.Context) error {
 		// 如果是私聊，只添加发送者自己
 		userList = append(userList, c.Sender().FirstName)
 	} else {
-		if replyTo := replyToSender(c.Message()); replyTo != nil {
-			userList = append(userList, replyTo.FirstName)
+		if replyName, hasReplyName := replyToName(c.Message()); hasReplyName {
+			userList = append(userList, replyName)
 		} else {
 			// 吃管理吧
 			members, err := h.bot.AdminsOf(chat)
@@ -232,8 +257,8 @@ func (h *Handler) CommandJeff(c tele.Context) error {
 		return nil
 	}
 	username := c.Sender().FirstName
-	if replyTo := replyToSender(c.Message()); replyTo != nil {
-		username = replyTo.FirstName
+	if replyName, hasReplyName := replyToName(c.Message()); hasReplyName {
+		username = replyName
 	}
 
 	result := replacePlaceholder(text, username)
@@ -242,8 +267,8 @@ func (h *Handler) CommandJeff(c tele.Context) error {
 
 func (h *Handler) CommandCVE(c tele.Context) error {
 	name := c.Sender().FirstName
-	if replyTo := replyToSender(c.Message()); replyTo != nil {
-		name = replyTo.FirstName
+	if replyName, hasReplyName := replyToName(c.Message()); hasReplyName {
+		name = replyName
 	}
 	result := fmt.Sprintf("%s 收到了 %d 个 CVE", name, rand.Intn(99999))
 	return c.Reply(result)
