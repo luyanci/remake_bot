@@ -36,6 +36,13 @@ func (h *Handler) RegisterAll() {
 	h.bot.Handle("/cve", h.CommandCVE)
 }
 
+func replyToSender(message *tele.Message) *tele.User {
+	if message == nil || message.ReplyTo == nil {
+		return nil
+	}
+	return message.ReplyTo.Sender
+}
+
 func (h *Handler) getRandomCountry() Country {
 	// 生成随机数
 	randomNum := rand.Int63n(h.remake.TotalPopulation)
@@ -152,9 +159,8 @@ func (h *Handler) CommandEat(c tele.Context) error {
 		// 如果是私聊，只添加发送者自己
 		userList = append(userList, c.Sender().FirstName)
 	} else {
-		if c.Message().ReplyTo != nil && c.Message().ReplyTo.Text != "" {
-			// 如果是回复消息且不是topic消息(回复文本不为空)，添加回复的用户
-			userList = append(userList, c.Message().ReplyTo.Sender.FirstName)
+		if replyTo := replyToSender(c.Message()); replyTo != nil {
+			userList = append(userList, replyTo.FirstName)
 		} else {
 			// 吃管理吧
 			members, err := h.bot.AdminsOf(chat)
@@ -185,7 +191,7 @@ func (h *Handler) CommandEat(c tele.Context) error {
 	method := []string{"炒", "蒸", "煮", "红烧", "爆炒", "烤", "炸", "煎", "炖", "焖", "炖", "卤"}
 	method_text := method[rand.Intn(len(method))]
 
-	if c.Message().ReplyTo != nil && c.Message().ReplyTo.Sender.ID == 7657618109 {
+	if replyTo := replyToSender(c.Message()); replyTo != nil && replyTo.ID == 7657618109 {
 		method := []string{"炒","爆炒","水煎","米煎","呛煎"}
 		method_text = method[rand.Intn(len(method))]
 	}
@@ -222,19 +228,12 @@ func (h *Handler) CommandEat(c tele.Context) error {
 
 func (h *Handler) CommandJeff(c tele.Context) error {
 	text, err := getRandomLine()
-	username := ""
 	if err != nil {
 		return nil
 	}
-	if c.Message().ReplyTo != nil {
-		if c.Message().ReplyTo.Text != "" {
-			// topic message cannot get reply sender correctly
-			username = c.Message().ReplyTo.Sender.FirstName
-		} else {
-			username = c.Sender().FirstName
-		}
-	} else {
-		username = c.Sender().FirstName
+	username := c.Sender().FirstName
+	if replyTo := replyToSender(c.Message()); replyTo != nil {
+		username = replyTo.FirstName
 	}
 
 	result := replacePlaceholder(text, username)
@@ -242,12 +241,10 @@ func (h *Handler) CommandJeff(c tele.Context) error {
 }
 
 func (h *Handler) CommandCVE(c tele.Context) error {
-	Name := ""
-	if c.Message().ReplyTo != nil && c.Message().ReplyTo.Text != "" {
-		Name = c.Message().ReplyTo.Sender.FirstName
-	} else {
-		Name = c.Sender().FirstName
+	name := c.Sender().FirstName
+	if replyTo := replyToSender(c.Message()); replyTo != nil {
+		name = replyTo.FirstName
 	}
-	result := fmt.Sprintf("%s 收到了 %d 个 CVE",Name, rand.Intn(99999))
+	result := fmt.Sprintf("%s 收到了 %d 个 CVE", name, rand.Intn(99999))
 	return c.Reply(result)
 }
